@@ -273,9 +273,9 @@ dependencies = [
 
 [[package]]
 name = "risio"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04e42f8b3a69be75f0162237552f7928959a38644dfbf1ff5d8c2ba5fcd49e87"
+checksum = "90af85c38ed7b74b4ef6d817dd8d68d84324b34f2ef421ad61f9883b2a713900"
 dependencies = [
  "libc",
  "memmap2",
