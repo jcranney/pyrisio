@@ -6,7 +6,7 @@ pub mod pyrisio {
 
     use super::*;
     use numpy::PyArray1;
-    use pyo3::exceptions::PyValueError;
+    use pyo3::exceptions::PyRuntimeError;
     use risio::{
         Accessor,
         datatype::{ComplexDouble, ComplexFloat, DataType},
@@ -30,8 +30,10 @@ pub mod pyrisio {
         }
     }
 
-    #[pyclass]
-    pub enum Shm {
+    #[derive(Debug, Clone)]
+    /// Share Memory Image Interface
+    #[pyclass(skip_from_py_object)]
+    pub enum ShmImIf {
         U8(String),
         I8(String),
         U16(String),
@@ -48,7 +50,7 @@ pub mod pyrisio {
     }
 
     #[pymethods]
-    impl Shm {
+    impl ShmImIf {
         /// Opening should not require a dtype, but it's bloody annoying to do
         /// without it. For a solution that avoids knowing the dtype, see the
         /// "noiser" program of shmimtools.
@@ -56,20 +58,20 @@ pub mod pyrisio {
         fn open(name: &str, dtype: &str) -> PyResult<Self> {
             let n = name.to_string();
             Ok(match dtype.to_lowercase().as_str() {
-                "u8" => Shm::U8(n),
-                "i8" => Shm::I8(n),
-                "u16" => Shm::U16(n),
-                "i16" => Shm::I16(n),
-                "u32" => Shm::U32(n),
-                "i32" => Shm::I32(n),
-                "u64" => Shm::U64(n),
-                "i64" => Shm::I64(n),
-                "f32" => Shm::F32(n),
-                "f64" => Shm::F64(n),
-                "c64" => Shm::C64(n),
-                "c128" => Shm::C128(n),
-                "f16" => Shm::F16(n),
-                x => return Err(PyValueError::new_err(format!("datatype unknown: {x}"))),
+                "u8" => Self::U8(n),
+                "i8" => Self::I8(n),
+                "u16" => Self::U16(n),
+                "i16" => Self::I16(n),
+                "u32" => Self::U32(n),
+                "i32" => Self::I32(n),
+                "u64" => Self::U64(n),
+                "i64" => Self::I64(n),
+                "f32" => Self::F32(n),
+                "f64" => Self::F64(n),
+                "c64" => Self::C64(n),
+                "c128" => Self::C128(n),
+                "f16" => Self::F16(n),
+                x => return Err(PyRuntimeError::new_err(format!("datatype unknown: {x}"))),
             })
         }
 
@@ -78,79 +80,79 @@ pub mod pyrisio {
         fn read(&self, py: Python) -> PyResult<(Py<PyArray1<u8>>, [u32; 3], String)> {
             let mut array: Vec<u8> = vec![];
             let (shape, dtype) = match self {
-                Shm::F32(name) => {
+                Self::F32(name) => {
                     let im = ShmImage::<f32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::F32)
                 }
-                Shm::F64(name) => {
+                Self::F64(name) => {
                     let im = ShmImage::<f64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::F64)
                 }
-                Shm::U8(name) => {
+                Self::U8(name) => {
                     let im = ShmImage::<u8>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::U8)
                 }
-                Shm::I8(name) => {
+                Self::I8(name) => {
                     let im = ShmImage::<i8>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::I8)
                 }
-                Shm::U16(name) => {
+                Self::U16(name) => {
                     let im = ShmImage::<u16>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::U16)
                 }
-                Shm::I16(name) => {
+                Self::I16(name) => {
                     let im = ShmImage::<i16>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::I16)
                 }
-                Shm::U32(name) => {
+                Self::U32(name) => {
                     let im = ShmImage::<u32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::U32)
                 }
-                Shm::I32(name) => {
+                Self::I32(name) => {
                     let im = ShmImage::<i32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::I32)
                 }
-                Shm::U64(name) => {
+                Self::U64(name) => {
                     let im = ShmImage::<u64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::U64)
                 }
-                Shm::I64(name) => {
+                Self::I64(name) => {
                     let im = ShmImage::<i64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::I64)
                 }
-                Shm::C64(name) => {
+                Self::C64(name) => {
                     let im = ShmImage::<ComplexFloat>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::C64)
                 }
-                Shm::C128(name) => {
+                Self::C128(name) => {
                     let im = ShmImage::<ComplexDouble>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     array.extend_from_slice(im._image.array);
                     (im.metadata().size, DataType::C128)
                 }
-                Shm::F16(_) => unimplemented!(
+                Self::F16(_) => unimplemented!(
                     "If you need this, raise an issue
                 on github and I'll figure it out."
                 ),
@@ -164,69 +166,69 @@ pub mod pyrisio {
 
         /// This method contains a copy, and I'm not sure if it's really avoidable
         /// without unsafe code.
-        fn write(&self, data: &[u8]) -> PyResult<()> {
+        fn update(&self, data: &[u8]) -> PyResult<()> {
             match self {
-                Shm::F32(name) => {
+                Self::F32(name) => {
                     let im = ShmImage::<f32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::F64(name) => {
+                Self::F64(name) => {
                     let im = ShmImage::<f64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::U8(name) => {
+                Self::U8(name) => {
                     let im = ShmImage::<u8>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::I8(name) => {
+                Self::I8(name) => {
                     let im = ShmImage::<i8>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::U16(name) => {
+                Self::U16(name) => {
                     let im = ShmImage::<u16>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::I16(name) => {
+                Self::I16(name) => {
                     let im = ShmImage::<i16>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::U32(name) => {
+                Self::U32(name) => {
                     let im = ShmImage::<u32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::I32(name) => {
+                Self::I32(name) => {
                     let im = ShmImage::<i32>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::U64(name) => {
+                Self::U64(name) => {
                     let im = ShmImage::<u64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::I64(name) => {
+                Self::I64(name) => {
                     let im = ShmImage::<i64>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::C64(name) => {
+                Self::C64(name) => {
                     let im = ShmImage::<ComplexFloat>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::C128(name) => {
+                Self::C128(name) => {
                     let im = ShmImage::<ComplexDouble>::open(&name)
-                        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+                        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
                     im._image.array.clone_from_slice(data);
                 }
-                Shm::F16(_) => unimplemented!(
+                Self::F16(_) => unimplemented!(
                     "If you need this, raise an issue
                 on github and I'll figure it out."
                 ),
@@ -252,5 +254,74 @@ pub mod pyrisio {
             DataType::F16 => "float16",
         }
         .to_string()
+    }
+
+    #[pyfunction]
+    fn create(name: &str, data: &[u8], shape: Vec<usize>, dtype: &str) -> PyResult<ShmImIf> {
+        let shmimif = ShmImIf::open(name, dtype)?;
+        match shmimif.clone() {
+            ShmImIf::U8(name) => {
+                let shmim = ShmImage::<u8>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::I8(name) => {
+                let shmim = ShmImage::<i8>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::U16(name) => {
+                let shmim = ShmImage::<u16>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::I16(name) => {
+                let shmim = ShmImage::<i16>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::U32(name) => {
+                let shmim = ShmImage::<u32>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::I32(name) => {
+                let shmim = ShmImage::<i32>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::U64(name) => {
+                let shmim = ShmImage::<u64>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::I64(name) => {
+                let shmim = ShmImage::<i64>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::F32(name) => {
+                let shmim = ShmImage::<f32>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::F64(name) => {
+                let shmim = ShmImage::<f64>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::C64(name) => {
+                let shmim = ShmImage::<ComplexFloat>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::C128(name) => {
+                let shmim = ShmImage::<ComplexDouble>::create_new(&name, &shape)
+                    .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+                shmim._image.array.clone_from_slice(data);
+            }
+            ShmImIf::F16(_) => unimplemented!("if you need this, leave a github issue."),
+        }
+        Ok(shmimif)
     }
 }
