@@ -1,2 +1,2 @@
 # from .pyrisio import *
-from .util import Shm
+from .util import Shm as Shm
