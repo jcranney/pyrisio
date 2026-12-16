@@ -11,6 +11,7 @@ class Shm:
     dtype: str
 
     def create(self, data: NDArray):
+        # datatype should be specified at creation time only
         if len(data.shape) == 0 or len(data.shape) > 3:
             raise IndexError("array must have between 1 and 3 dimensions")
 

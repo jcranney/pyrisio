@@ -8,7 +8,7 @@ pub mod pyrisio {
     use numpy::PyArray1;
     use pyo3::exceptions::PyRuntimeError;
     use risio::{
-        Accessor,
+        prelude::*,
         datatype::{ComplexDouble, ComplexFloat, DataType},
     };
 
