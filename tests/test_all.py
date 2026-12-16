@@ -1,10 +1,16 @@
 import pytest
+from pyrisio import util
 
 
-def test_basic_usage():
-    import numpy as np
-    from my_maturin_project.util import one_shot_sum
+def test_write():
+    shm = util.ShmWrap("bob", "f64")
+    data = shm.read()
+    std = data.std()
+    shm.write(data * 2)
+    data = shm.read()
+    assert data.std() == pytest.approx(std * 2)
 
-    x = np.arange(20, dtype=np.float64).reshape([5, 4])
-    y = one_shot_sum(x)
-    assert y == pytest.approx(190.0)
+
+def test_read():
+    shm = util.ShmWrap("bob", "f64")
+    shm.read()
