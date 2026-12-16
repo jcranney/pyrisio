@@ -1,16 +1,6 @@
-# maturin nix template
+# pyrisio
 
-This template is suitable for starting a project with a mixed python/rust implementation.
-
-Features included in this template:
- - Python type-hints in user + development context,
- - PyPI publishing for many targets using Github CI,
- - `uv` managed python environment,
- - `nix flake` development environment, i.e., compatible with `$ nix develop`,
- - The permissive [MIT License](https://opensource.org/license/mit),
-
-If you use this template and find that it is missing something that might help 
-others, please leave an issue or pull request.
+Python wrapper for [risio](https://github.com/jcranney/risio) rust library.
 
 ## Development
 
@@ -31,13 +21,3 @@ Typically, I will experiment with the package using scripts in the `./test` dire
 ```bash
 pytest --cov=python tests/ --cov-report html
 ```
-
-## Releasing
-To release the project on PyPI, first add your `PYPI_API_TOKEN` to Settings/Secrets and Variables/Repository Secrets on Github.
-
-Then, each time you want to publish a release, increment the `version` in `./Cargo.toml` appropriately, commit the tracked files, and then run:
-```bash
-git tag <VERSION>
-git push --follow-tags
-```
-This will initiate a CI test on github, and if successful, will upload the built wheels/new version to PyPI.
