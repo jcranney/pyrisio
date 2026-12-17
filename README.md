@@ -10,19 +10,28 @@ MacOS might be possible, but certainly not Windows.
 
 Should run on most 32 and 64 bit linux systems, including Raspberry Pi (armv7).
 Tested and distributed for:
- - x86_64
- - x86
- - aarch64
- - armv7
- - s390x
- - ppc64le
+
+- linux:
+  - x86_64
+  - x86
+  - aarch64
+  - armv7
+  - s390x
+  - ppc64le
+- musllinux:
+  - x86_64
+  - x86
+  - aarch64
+  - armv7
 
 ## Installation
+
 ```
 pip install pyrisio
 ```
 
 ## Usage
+
 All the user-level API sits around the `Shm` object:
 
 ```python
@@ -62,11 +71,14 @@ shm.delete()
 ## Development
 
 Development is most easily done by creating a `uv`-managed virtual environment:
+
 ```bash
 uv sync
 source .venv/bin/activate
 ```
+
 and then locally building the package to the sourced virtual environment:
+
 ```bash
 maturin develop --release --generate-stubs
 ```
