@@ -2,10 +2,13 @@ use pyo3::prelude::*;
 
 #[pymodule]
 pub mod pyrisio {
+
     use super::*;
     use numpy::PyArray1;
     use pyo3::exceptions::{PyRuntimeError, PyValueError};
-    use risio::{RawShmImage, datatype::DataType, prelude::*};
+    use risio::{
+        RawShmImage, datatype::DataType, imagestreamio::byte_structs::ImageKeyword, prelude::*,
+    };
 
     pub struct RustyStruct {
         foo: Option<f64>,
@@ -127,6 +130,93 @@ pub mod pyrisio {
                 im.sem_flush(idx);
             }
             Ok(())
+        }
+
+        /// Clones the keyword at idx
+        fn get_keyword(&self, idx: usize) -> PyResult<Keyword> {
+            let im = self.open_im()?;
+            let kw = unsafe { &im.image().kw[idx] };
+            Ok(kw.into())
+        }
+       
+        /// Overwrites the keyword at idx
+        fn set_keyword(&self, idx: usize, kw: Keyword) -> PyResult<()> {
+            let mut im = self.open_im()?;
+            unsafe { im.image_mut().kw[idx].clone_from(&kw._kw) };
+            Ok(())
+        }
+    }
+
+    #[pyclass(from_py_object)]
+    #[derive(Clone)]
+    /// Keyword is a wrapper around the low-level representation of shm image
+    /// keywords. Use the getters and setters of Keyword to interact with the
+    /// underlying data, then call shm.set_keyword with the modified keyword.
+    struct Keyword {
+        _kw: ImageKeyword,
+    }
+
+    impl From<&ImageKeyword> for Keyword {
+        fn from(kw: &ImageKeyword) -> Keyword {
+            Keyword { _kw: kw.clone() }
+        }
+    }
+
+    #[pymethods]
+    impl Keyword {
+        #[staticmethod]
+        fn new_i64(name: &str, val: i64, comment: &str) -> Self {
+            Self {
+                _kw: ImageKeyword::new_i64(name, val, comment),
+            }
+        }
+        #[staticmethod]
+        fn new_f64(name: &str, val: f64, comment: &str) -> Self {
+            Self {
+                _kw: ImageKeyword::new_f64(name, val, comment),
+            }
+        }
+        #[staticmethod]
+        fn new_str(name: &str, val: &str, comment: &str) -> Self {
+            Self {
+                _kw: ImageKeyword::new_str(name, val, comment),
+            }
+        }
+        fn set_i64(&mut self, val: i64) {
+            self._kw.set_i64(val);
+        }
+        fn set_f64(&mut self, val: f64) {
+            self._kw.set_f64(val);
+        }
+        fn set_str(&mut self, val: &str) {
+            self._kw.set_str(val);
+        }
+        fn get_i64(&mut self) -> i64 {
+            self._kw.get_i64()
+        }
+        fn get_f64(&mut self) -> f64 {
+            self._kw.get_f64()
+        }
+        fn get_str(&mut self) -> PyResult<String> {
+            self._kw
+                .get_str()
+                .map_err(|e| PyRuntimeError::new_err(e.to_string()))
+        }
+        fn get_name(&mut self) -> PyResult<String> {
+            self._kw
+                .get_name()
+                .map_err(|e| PyRuntimeError::new_err(e.to_string()))
+        }
+        fn get_comment(&mut self) -> PyResult<String> {
+            self._kw
+                .get_comment()
+                .map_err(|e| PyRuntimeError::new_err(e.to_string()))
+        }
+        fn set_name(&mut self, name: &str) {
+            self._kw.set_name(name);
+        }
+        fn set_comment(&mut self, comment: &str) {
+            self._kw.set_comment(comment);
         }
     }
 

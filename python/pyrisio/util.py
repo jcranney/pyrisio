@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 from numpy._typing import DTypeLike
-from .pyrisio import ShmImIf
+from .pyrisio import Keyword, ShmImIf
 import numpy as np
 from numpy.typing import NDArray
 import os
@@ -108,3 +108,9 @@ class Shm:
         """Flush the semaphore at idx, so that the next time it is waited on
         it will be a new image."""
         self.shm.sem_flush(idx)
+
+    def get_keyword(self, idx: int) -> Keyword:
+        return self.shm.get_keyword(idx)
+    
+    def set_keyword(self, idx: int, kw: Keyword):
+        self.shm.set_keyword(idx, kw)
