@@ -138,11 +138,25 @@ pub mod pyrisio {
             let kw = unsafe { &im.image().kw[idx] };
             Ok(kw.into())
         }
-       
+
         /// Overwrites the keyword at idx
         fn set_keyword(&self, idx: usize, kw: Keyword) -> PyResult<()> {
             let mut im = self.open_im()?;
             unsafe { im.image_mut().kw[idx].clone_from(&kw._kw) };
+            Ok(())
+        }
+
+        /// Read counter
+        fn get_cnt0(&self) -> PyResult<u64> {
+            let im = self.open_im()?;
+            Ok(im.metadata().cnt0)
+        }
+
+        /// Increment counter, should be done each time
+        /// the semaphore is posted, but isio is fast and loose.
+        fn increment_cnt(&self) -> PyResult<()> {
+            let im = self.open_im()?;
+            im._image.md.cnt0 += 1;
             Ok(())
         }
     }

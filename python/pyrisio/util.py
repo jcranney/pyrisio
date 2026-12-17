@@ -97,12 +97,14 @@ class Shm:
         self.shm.sem_wait(idx)
 
     def sem_post_all(self):
-        """Post on all of this Shm's semaphores."""
+        """Post on all of this Shm's semaphores, and increment cnt0."""
         self.shm.sem_post_all()
+        self.shm.increment_cnt()
 
     def sem_post_one(self, idx: int):
-        """Post on the idx'th semaphore."""
+        """Post on the idx'th semaphore, and increment cnt0."""
         self.shm.sem_post_one(idx)
+        self.shm.increment_cnt()
 
     def sem_flush(self, idx: int):
         """Flush the semaphore at idx, so that the next time it is waited on
