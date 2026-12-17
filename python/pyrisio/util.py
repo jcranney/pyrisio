@@ -1,5 +1,8 @@
 from dataclasses import dataclass
-from .pyrisio import ShmImIf, create
+from typing import Optional, Sequence
+
+from numpy._typing import DTypeLike
+from .pyrisio import ShmImIf
 import numpy as np
 from numpy.typing import NDArray
 import os
@@ -8,29 +11,74 @@ import os
 @dataclass
 class Shm:
     name: str
-    dtype: str
+
+    @property
+    def shm(self) -> ShmImIf:
+        """An initialised rust-wrapper for the Shm interface.
+
+        Note that initialisation happens on every reference to this property
+        but since memory access is lazy by convention, this is arguably a free
+        call."""
+        return ShmImIf(name=self.name)
 
     def create(self, data: NDArray):
+        """Create a shared memory image from provided data. Fails if image
+        already exists with same name, or if data has invalid type or dimensions
+        for SHM image."""
         # datatype should be specified at creation time only
         if len(data.shape) == 0 or len(data.shape) > 3:
             raise IndexError("array must have between 1 and 3 dimensions")
-
-        create(name=self.name, data=data.tobytes(), shape=data.shape, dtype=self.dtype)
+        self.shm.create(data=data.tobytes(), shape=data.shape, dtype=data.dtype.name)
 
     def read(self) -> NDArray:
-        shm = ShmImIf(name=self.name, dtype=self.dtype)
-        array, shape, dtype = shm.read()
+        """Read data from shared memory image without waiting. To ensure that
+        the image is updated, call shm.sem_wait first."""
+        # note that this function doesn't use the helper "shape" and "dtype"
+        # properties, since that introduces unnecessary IO/validation at the
+        # rust level.
+        array, shape, dtype = self.shm.read()
         shape = [s for s in shape if s != 0]
         reshaped_array = np.frombuffer(array, dtype=dtype).reshape(shape)
         return reshaped_array
 
-    def update(self, data: NDArray):
-        shm = ShmImIf(name=self.name, dtype=self.dtype)
-        shm.update(data=data.tobytes())
+    @property
+    def dtype(self) -> DTypeLike:
+        """Numpy formatted dtype"""
+        return np.dtype(self.shm.dtype())
 
-    def update_or_create(self, data: NDArray):
+    @property
+    def shape(self) -> Sequence[int]:
+        """Numpy formatted shape"""
+        shape = [s for s in self.shm.shape() if s != 0]
+        return tuple(shape)
+
+    def update(self, data: NDArray, force_data: bool = False):
+        """Update shared memory image from numpy array. Fails if shared memory
+        image doesn't exist yet.
+
+        If force_dt is False (default), make sure data types and shapes are
+        consistent. There may be a marginal increase in speed with force=True,
+        but it's not recommended."""
+        if not force_data and data.dtype != self.dtype:
+            raise TypeError(
+                f"Tried to update SHM image of type '{self.dtype}' with data of type '{data.dtype}'"
+            )
+        if not force_data and data.shape != self.shape:
+            raise IndexError(
+                f"Tried to update SHM image of shape '{self.shape}' with data of type '{data.shape}'"
+            )
+
+        self.shm.update(data=data.tobytes())
+
+    def update_or_create(self, data: NDArray, force_data: bool = False):
+        """Attempt to update an array, and if it fails, try to create it from
+        scratch.
+
+        If force_data is False (default), make sure data types and shapes are
+        consistent. There may be a marginal increase in speed with force=True,
+        but it's not recommended."""
         try:
-            self.update(data)
+            self.update(data, force_data=force_data)
             return
         except RuntimeError:
             pass
@@ -43,3 +91,20 @@ class Shm:
         except FileNotFoundError:
             # no problem
             pass
+
+    def sem_wait(self, idx: int):
+        """Block this thread until the idx'th semaphore has been released."""
+        self.shm.sem_wait(idx)
+
+    def sem_post_all(self):
+        """Post on all of this Shm's semaphores."""
+        self.shm.sem_post_all()
+
+    def sem_post_one(self, idx: int):
+        """Post on the idx'th semaphore."""
+        self.shm.sem_post_one(idx)
+
+    def sem_flush(self, idx: int):
+        """Flush the semaphore at idx, so that the next time it is waited on
+        it will be a new image."""
+        self.shm.sem_flush(idx)

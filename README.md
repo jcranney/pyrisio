@@ -1,6 +1,63 @@
 # pyrisio
 
-Python wrapper for [risio](https://github.com/jcranney/risio) rust library.
+Python wrapper for [risio](https://github.com/jcranney/risio) rust library. A
+lazy-access, lactose-free alternative for interfacing with
+[ISIO](https://github.com/milk-org/ImageStreamIO) shared memory objects in
+python. Compatible with `ImageStruct` Version 2.0.0.
+
+Depends heavily on the linux "semaphore", so currently only runs on linux.
+MacOS might be possible, but certainly not Windows.
+
+Should run on most 32 and 64 bit linux systems, including Raspberry Pi (armv7).
+Tested and distributed for:
+ - x86_64
+ - x86
+ - aarch64
+ - armv7
+ - s390x
+ - ppc64le
+
+## Installation
+```
+pip install pyrisio
+```
+
+## Usage
+All the user-level API sits around the `Shm` object:
+
+```python
+from pyrisio import Shm
+import numpy as np
+
+# create a handle for an ISIO image located at /dev/shm/my_image.im.shm
+# Note that the image doesn't need to exist until a method
+# is called on the image.
+shm = Shm("my_image")
+
+# initialise the shared memory object with some random data
+data = np.random.randn(1080, 1920).astype(np.complex128)
+# note that the datatype is inferred (and checked) on every call by default
+shm.update_or_create(data)
+
+# read data from shm image (requires image to already exist)
+data = shm.read()
+
+# update data in shm image (requires image to already exist)
+shm.update(data)
+
+# flush semaphore 0 of this shm
+shm.sem_flush(0)
+
+# wait for another thread to post to semaphore 0
+shm.sem_wait(0)
+
+# # (on another thread...)
+# # post to all semaphores
+# >>> shm.sem_post_all()
+
+# delete shm if you don't need to use it any more:
+shm.delete()
+```
 
 ## Development
 

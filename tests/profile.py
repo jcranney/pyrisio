@@ -5,7 +5,8 @@ import time
 
 
 def create() -> Shm:
-    shm = Shm("bob", "u16")
+    shm = Shm("bob")
+    shm.delete()
     array = np.random.randint(0, 2**16 - 1, size=(1080, 1920), dtype=np.uint16)
     shm.update_or_create(array)
     return shm

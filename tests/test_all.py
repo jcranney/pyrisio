@@ -4,14 +4,14 @@ import numpy as np
 
 
 def test_create():
-    shm = Shm("bob", "f64")
+    shm = Shm("bob")
     # delete it incase it already exists
     shm.delete()
     array = np.random.randn(12, 13)
     shm.update_or_create(array)
     
 def test_write():
-    shm = Shm("bob", "f64")
+    shm = Shm("bob")
     data = shm.read()
     std = data.std()
     shm.update(data * 2)
@@ -20,5 +20,5 @@ def test_write():
 
 
 def test_read():
-    shm = Shm("bob", "f64")
+    shm = Shm("bob")
     shm.read()
