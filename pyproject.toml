@@ -4,6 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrisio"
+authors = [{ name = "Jesse Cranney", email = "jesse.cranney@anu.edu.au" }]
 requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Rust",
@@ -11,20 +12,22 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dynamic = ["version"]
-dependencies = [
-    "numpy>=2.4.6",
-]
+dependencies = ["numpy>=2.4.6"]
+readme = "README.md"
+license = { file = "LICENSE" }
+[project.urls]
+Repository = "https://github.com/jcranney/pyrisio"
+
 
 [dependency-groups]
-dev = [
-    "ipython>=8.12.3",
-    "mypy>=2.4.0",
-    "pytest>=9.1.1",
-    "pytest-cov>=7.1.0",
-]
+dev = ["ipython>=8.12.3", "mypy>=2.4.0", "pytest>=9.1.1", "pytest-cov>=7.1.0"]
 
 [tool.maturin]
 python-source = "python"
 
 [tool.uv]
-cache-keys = [{file = "pyproject.toml"}, {file = "Cargo.toml"}, {file = "**/*.rs"}]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "**/*.rs" },
+]
