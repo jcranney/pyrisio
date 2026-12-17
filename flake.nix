@@ -32,6 +32,7 @@
               cargo-watch
               maturin
               rust-analyzer
+              act
             ];
             shellHook = ''
               uv sync
