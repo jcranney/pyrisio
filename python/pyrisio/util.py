@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
+from PIL import Image
 from numpy._typing import DTypeLike
 from .pyrisio import Keyword, ShmImIf
 import numpy as np
@@ -113,6 +114,67 @@ class Shm:
 
     def get_keyword(self, idx: int) -> Keyword:
         return self.shm.get_keyword(idx)
-    
+
     def set_keyword(self, idx: int, kw: Keyword):
         self.shm.set_keyword(idx, kw)
+
+    def to_png(self) -> bytes:
+        """Returns the latest frame in png format.
+
+        Normalisation is done by:
+        - truncating integer types (u8, u16, u32, u64, i8, i16, i32, i64) to u8
+            so that a white pixel represents the maximum value for that integer type
+            and a black pixel represents the minimum. E.g., 0u16 maps to black,
+            65_535u16 maps to white, -32_768i32 maps to black, 32_767i32 maps to white.
+        - normalising floating point types (f32, f64) so that black represents the
+            minimum pixel value, and white represents the maximum pixel value.
+        - taking the absolute value of complex types (c64, c128), and then applying
+            the same normalisation method as floating point types.
+        """
+        array = self.read()
+        match array.dtype:
+            case np.float64 | np.float32:
+                array -= array.min()
+                array /= array.max()
+                array *= 255
+                out = Image.fromarray(array.astype(np.uint8))._repr_png_()
+            case np.complex64 | np.complex128:
+                array = np.abs(array)
+                array -= array.min()
+                array /= array.max()
+                array *= 255
+                out = Image.fromarray(array.astype(np.uint8))._repr_png_()
+            case np.uint8:
+                out = Image.fromarray(array)._repr_png_()
+            case np.uint16:
+                out = Image.fromarray(
+                    np.right_shift(array, 16 - 8).astype(np.uint8),
+                )._repr_png_()
+            case np.uint32:
+                out = Image.fromarray(
+                    np.right_shift(array, 32 - 8).astype(np.uint8),
+                )._repr_png_()
+            case np.uint64:
+                out = Image.fromarray(
+                    np.right_shift(array, 64 - 8).astype(np.uint8),
+                )._repr_png_()
+            case np.int8:
+                out = Image.fromarray(
+                    np.sum(array.astype(np.uint8), 2**7),
+                )._repr_png_()
+            case np.int16:
+                out = Image.fromarray(
+                    np.sum(np.right_shift(array, 16 - 8).astype(np.uint8), 2**7)
+                )._repr_png_()
+            case np.int32:
+                out = Image.fromarray(
+                    np.sum(np.right_shift(array, 32 - 8).astype(np.uint8), 2**7)
+                )._repr_png_()
+            case np.int64:
+                out = Image.fromarray(
+                    np.sum(np.right_shift(array, 64 - 8).astype(np.uint8), 2**7)
+                )._repr_png_()
+            case _:
+                out = Image.fromarray(array)._repr_png_()
+        assert type(out) is bytes
+        return out

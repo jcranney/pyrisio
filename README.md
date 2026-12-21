@@ -3,7 +3,7 @@
 Python wrapper for [risio](https://github.com/jcranney/risio) rust library. A
 lazy-access, lactose-free alternative for interfacing with
 [ISIO](https://github.com/milk-org/ImageStreamIO) shared memory objects in
-python. Compatible with `ImageStruct` Version 2.0.0.
+python. Compatible with `ImageStruct` version 2.0.0.
 
 Depends heavily on the linux "semaphore", so currently only runs on linux.
 MacOS might be possible, but certainly not Windows.
@@ -67,6 +67,22 @@ shm.sem_wait(0)
 # delete shm if you don't need to use it any more:
 shm.delete()
 ```
+
+## Web GUI
+
+A minimal web GUI comes shipped with this package, and can be launched after
+installation by running:
+
+```bash
+python -m pyrisio.webgui
+```
+
+For options, see `python -m pyrisio.webgui --help`.
+
+Screenshots:
+
+<img src="docs/screenshot_home.png"></img>
+<img src="docs/screenshot_channel.png"></img>
 
 ## Development
 

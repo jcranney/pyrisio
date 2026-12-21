@@ -1,29 +1,20 @@
 #!/usr/bin/env python
-from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Optional
 from werkzeug.exceptions import HTTPException
 from flask import Flask, redirect, render_template, Response, request
 from pyrisio.pyrisio import Keyword
 from pyrisio.util import Shm
-from PIL import Image
 import time
 import subprocess
+import argparse
 
 app = Flask(__name__)
-
-
-def get_frame(shm: Shm) -> bytes:
-    """Returns the latest frame in jpeg format"""
-    array = shm.read()
-    out = Image.fromarray(array)._repr_png_()
-    assert type(out) is bytes
-    return out
 
 
 @app.route("/")
 def home():
     p = subprocess.Popen(
-        ["shmimfo", "-b", "--freq", "-p", "0.1"],
+        ["ls", "/dev/shm"],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -32,12 +23,24 @@ def home():
     if rc != 0:
         print(err)
         raise RuntimeError(err)
-    table = [[y.decode() for y in x.split()] for x in output.splitlines()]
+    p = subprocess.Popen(
+        ["sed", "-n", r"/.*\.im\.shm$/s/\.im\.shm$//p"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    output, err = p.communicate(input=output)
+    rc = p.returncode
+    if rc != 0:
+        print(err)
+        raise RuntimeError(err)
 
-    return render_template("home.html", table=table)
+    shm_names = output.decode().splitlines()
+
+    return render_template("home.html", shm_ims=map(Shm, shm_names))
 
 
-@app.route("/<shm_name>")
+@app.route("/shm/<shm_name>")
 def shm_channel(shm_name: str):
     shm = Shm(shm_name)
     return render_template(
@@ -53,12 +56,12 @@ FRAME_PREFIX = b"--frame\r\n" b"Content-Type: image/png\r\n\r\n"
 FRAME_SUFFIX = b"\r\n"
 
 
-def gen(shm: Shm, sem_idx: Optional[int] = 0, dt: float = 0.1):
+def gen(shm: Shm, dt: float = 0.1):
     """Generator to produce up-to-date frames, whenever a frame with a new
     cnt0 is available."""
 
     # just grab the current frame the first time through.
-    frame = get_frame(shm=shm)
+    frame = shm.to_png()
     old_cnt0 = shm.shm.get_cnt0()
     t0 = time.time()
     yield (FRAME_PREFIX + frame + FRAME_SUFFIX)
@@ -72,7 +75,7 @@ def gen(shm: Shm, sem_idx: Optional[int] = 0, dt: float = 0.1):
         # enough time passed, check for new image
         if shm.shm.get_cnt0() != old_cnt0:
             # different frame available, yield it
-            frame = get_frame(shm=shm)
+            frame = shm.to_png()
             old_cnt0 = shm.shm.get_cnt0()
             t0 = time.time()
             yield (FRAME_PREFIX + frame + FRAME_SUFFIX)
@@ -83,14 +86,14 @@ def gen(shm: Shm, sem_idx: Optional[int] = 0, dt: float = 0.1):
         time.sleep(dt / 2)
 
 
-@app.route("/<shm_name>/video_feed")
+@app.route("/shm/<shm_name>/video_feed")
 def video_feed(shm_name: str):
     return Response(
         gen(Shm(shm_name)), mimetype="multipart/x-mixed-replace; boundary=frame"
     )
 
 
-@app.route("/<shm_name>/update-kw", methods=["POST"])
+@app.route("/shm/<shm_name>/update-kw", methods=["POST"])
 def update_keyword(shm_name: str):
     shm = Shm(shm_name)
     idx = request.form.get("idx")
@@ -125,8 +128,30 @@ def update_keyword(shm_name: str):
             raise HTTPException(f"Bad request! Keyword type unsupported: {type}")
     shm.set_keyword(int(idx), kw)
     print(shm.get_keyword(int(idx)).get_name())
-    return redirect(f"/{shm_name}")
+    return redirect(f"/shm/{shm_name}")
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", debug=True)
+    parser = argparse.ArgumentParser(
+        "webgui",
+        description="""developer's toolbox for viewing ISIO shm image streams over
+a web interface.
+""",
+    )
+    parser.add_argument(
+        "--host",
+        type=str,
+        help="hostname to listen on. Defaults to 0.0.0.0",
+        default="0.0.0.0",
+    )
+    parser.add_argument(
+        "--port", type=int, help="port to listen on. Defaults to 7474", default=7474
+    )
+    parser.add_argument(
+        "--debug",
+        action="count",
+        help="run flask in debug mode. Default off.",
+        default=False,
+    )
+    args = parser.parse_args()
+    app.run(host=args.host, port=args.port, debug=args.debug)

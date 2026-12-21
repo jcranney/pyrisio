@@ -5,6 +5,10 @@
       rel="stylesheet"
       href="https://unpkg.com/simpledotcss/simple.min.css"
     />
+    <link
+      rel="shortcut icon"
+      href="{{ url_for('static', filename='favicon.ico') }}"
+    />
   </head>
   <body>
     <header>
@@ -12,12 +16,12 @@
         <ul>
           <li><a href="/">home</a></li>
           <li>
-            <a aria-current="page" href="/{{ shm_name }}"
+            <a aria-current="page" href="/shm/{{ shm_name }}"
               >{{ shm_name }}.im.shm</a
             >
           </li>
           <li>
-            <a href="/{{ shm_name }}/video_feed">raw feed</a>
+            <a href="/shm/{{ shm_name }}/video_feed">raw feed</a>
           </li>
         </ul>
       </nav>
@@ -36,7 +40,7 @@
             margin-left: auto;
             margin-right: auto;
           "
-          src="/{{ shm_name }}/video_feed"
+          src="/shm/{{ shm_name }}/video_feed"
         />
       </p>
       <h3>{{ shm_name}} keywords</h3>
@@ -50,11 +54,18 @@
           <th></th>
         </tr>
         {% for idx, keyword in keywords %}
-        <form action="/{{ shm_name }}/update-kw" method="POST">
+        <form action="/shm/{{ shm_name }}/update-kw" method="POST">
           <tr>
             <td>{{ idx }}</td>
-            <input type="hidden" name="idx" value="{{ idx }}">
-            <td><input name="name" value="{{ keyword.get_name() }}" maxlength="16" size="8" /></td>
+            <input type="hidden" name="idx" value="{{ idx }}" />
+            <td>
+              <input
+                name="name"
+                value="{{ keyword.get_name() }}"
+                maxlength="16"
+                size="8"
+              />
+            </td>
             <td>
               <select name="type" name="keyword-type">
                 {% if keyword.get_type_string() == "unused" %}
@@ -79,8 +90,18 @@
                 {% endif %}
               </select>
             </td>
-            <td><input name="value" value="{{ keyword.get_value_string() }}" size="6" /></td>
-            <td><textarea name="comment" maxlength="80">{{ keyword.get_comment() }}</textarea></td>
+            <td>
+              <input
+                name="value"
+                value="{{ keyword.get_value_string() }}"
+                size="6"
+              />
+            </td>
+            <td>
+              <textarea name="comment" maxlength="80">
+{{ keyword.get_comment() }}</textarea
+              >
+            </td>
             <td><input type="submit" class="button" value="update" /></td>
           </tr>
         </form>
