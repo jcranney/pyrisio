@@ -1,0 +1,40 @@
+<html>
+  <head>
+    <title>SHM Inspector</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/simpledotcss/simple.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <ul>
+          <li><a aria-current="page" href="#">Home</a></li>
+          <li><a href="https://github.com/jcranney/pyrisio">Github</a></li>
+        </ul>
+      </nav>
+      <h1>SHM Inspector</h1>
+    </header>
+    <p>
+      The table below shows all shared memory images found using
+      <a href="https://github.com/jcranney/shmim-tools">shmimfo</a>. Following a
+      link will take you to a live stream of that shared memory image.
+    </p>
+    <table>
+      <tr>
+        {% for table_header in table[0] %}
+        <th>{{ table_header }}</th>
+        {% endfor %}
+      </tr>
+      {% for table_row in table[1:] %}
+      <tr>
+        <td><a href="/{{ table_row[0] }}">{{ table_row[0] }}</a></td>
+        {% for table_data in table_row[1:] %}
+        <td>{{ table_data }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+  </body>
+</html>

@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "pyrisio"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "numpy",
  "pyo3",
@@ -273,9 +273,9 @@ dependencies = [
 
 [[package]]
 name = "risio"
-version = "0.3.3"
+version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1b3224e74ad1dde5123d9554e6605874402cc06b86bb0bbba20921fea77be33"
+checksum = "48eeaf5dd526326564ff6d6f375d2c453b4d73cf657a035c3078f337ece81755"
 dependencies = [
  "libc",
  "memmap2",

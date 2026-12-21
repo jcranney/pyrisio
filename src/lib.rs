@@ -139,9 +139,21 @@ pub mod pyrisio {
             Ok(kw.into())
         }
 
+        /// Clones all the keywords
+        fn get_all_keywords(&self) -> PyResult<Vec<(usize, Keyword)>> {
+            let im = self.open_im()?;
+            let mut kws = vec![];
+            for i in 0..im.metadata().nb_kw as usize {
+                let kw = unsafe { &im.image().kw[i] };
+                kws.push((i, kw.into()));
+            }
+            Ok(kws)
+        }
+
         /// Overwrites the keyword at idx
         fn set_keyword(&self, idx: usize, kw: Keyword) -> PyResult<()> {
             let mut im = self.open_im()?;
+            println!("{:?}", kw._kw.name);
             unsafe { im.image_mut().kw[idx].clone_from(&kw._kw) };
             Ok(())
         }
@@ -179,6 +191,13 @@ pub mod pyrisio {
     #[pymethods]
     impl Keyword {
         #[staticmethod]
+        fn new_unused(name: &str, comment: &str) -> Self {
+            let mut kw = ImageKeyword::new();
+            kw.set_name(name);
+            kw.set_comment(comment);
+            Self { _kw: kw }
+        }
+        #[staticmethod]
         fn new_i64(name: &str, val: i64, comment: &str) -> Self {
             Self {
                 _kw: ImageKeyword::new_i64(name, val, comment),
@@ -205,23 +224,41 @@ pub mod pyrisio {
         fn set_str(&mut self, val: &str) {
             self._kw.set_str(val);
         }
-        fn get_i64(&mut self) -> i64 {
+        fn get_i64(&self) -> i64 {
             self._kw.get_i64()
         }
-        fn get_f64(&mut self) -> f64 {
+        fn get_f64(&self) -> f64 {
             self._kw.get_f64()
         }
-        fn get_str(&mut self) -> PyResult<String> {
+        fn get_str(&self) -> PyResult<String> {
             self._kw
                 .get_str()
                 .map_err(|e| PyRuntimeError::new_err(e.to_string()))
         }
-        fn get_name(&mut self) -> PyResult<String> {
+        fn get_name(&self) -> PyResult<String> {
             self._kw
                 .get_name()
                 .map_err(|e| PyRuntimeError::new_err(e.to_string()))
         }
-        fn get_comment(&mut self) -> PyResult<String> {
+        fn get_type_string(&self) -> PyResult<String> {
+            Ok(match self._kw.keyword_type {
+                b'N' => "unused".to_string(),
+                b'L' => "long".to_string(),
+                b'D' => "double".to_string(),
+                b'S' => "16-char string".to_string(),
+                x => format!("invalid kw type: {}", x),
+            })
+        }
+        fn get_value_string(&self) -> PyResult<String> {
+            Ok(match self._kw.keyword_type {
+                b'N' => "N/A".to_string(),
+                b'L' => format!("{}", self.get_i64()),
+                b'D' => format!("{}", self.get_f64()),
+                b'S' => self.get_str()?,
+                x => format!("invalid kw type: {}", x),
+            })
+        }
+        fn get_comment(&self) -> PyResult<String> {
             self._kw
                 .get_comment()
                 .map_err(|e| PyRuntimeError::new_err(e.to_string()))

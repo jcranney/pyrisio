@@ -1,0 +1,91 @@
+<html>
+  <head>
+    <title>{{ shm_name }}.im.shm</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/simpledotcss/simple.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <ul>
+          <li><a href="/">home</a></li>
+          <li>
+            <a aria-current="page" href="/{{ shm_name }}"
+              >{{ shm_name }}.im.shm</a
+            >
+          </li>
+          <li>
+            <a href="/{{ shm_name }}/video_feed">raw feed</a>
+          </li>
+        </ul>
+      </nav>
+      <h1>{{ shm_name }}.im.shm</h1>
+      <p>dtype: {{ dtype }}, shape: {{ shape }}</p>
+    </header>
+    <main>
+      <p>
+        <img
+          style="
+            image-rendering: pixelated;
+            margin-top: 5px;
+            border-radius: 0%;
+            min-width: 50%;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+          "
+          src="/{{ shm_name }}/video_feed"
+        />
+      </p>
+      <h3>{{ shm_name}} keywords</h3>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>name</th>
+          <th>type</th>
+          <th>value</th>
+          <th>comment</th>
+          <th></th>
+        </tr>
+        {% for idx, keyword in keywords %}
+        <form action="/{{ shm_name }}/update-kw" method="POST">
+          <tr>
+            <td>{{ idx }}</td>
+            <input type="hidden" name="idx" value="{{ idx }}">
+            <td><input name="name" value="{{ keyword.get_name() }}" maxlength="16" size="8" /></td>
+            <td>
+              <select name="type" name="keyword-type">
+                {% if keyword.get_type_string() == "unused" %}
+                <option value="unused" selected="selected">unused</option>
+                {% else %}
+                <option value="unused">unused</option>
+                {% endif %} {% if keyword.get_type_string() == "long" %}
+                <option value="long" selected="selected">long (i64)</option>
+                {% else %}
+                <option value="long">long (i64)</option>
+                {% endif %} {% if keyword.get_type_string() == "double" %}
+                <option value="double" selected="selected">double (f64)</option>
+                {% else %}
+                <option value="double">double (f64)</option>
+                {% endif %} {% if keyword.get_type_string() == "16-char string"
+                %}
+                <option value="16-char string" selected="selected">
+                  16-char string
+                </option>
+                {% else %}
+                <option value="16-char string">16-char string</option>
+                {% endif %}
+              </select>
+            </td>
+            <td><input name="value" value="{{ keyword.get_value_string() }}" size="6" /></td>
+            <td><textarea name="comment" maxlength="80">{{ keyword.get_comment() }}</textarea></td>
+            <td><input type="submit" class="button" value="update" /></td>
+          </tr>
+        </form>
+        {% endfor %}
+      </table>
+    </main>
+  </body>
+</html>
