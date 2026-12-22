@@ -153,7 +153,6 @@ pub mod pyrisio {
         /// Overwrites the keyword at idx
         fn set_keyword(&self, idx: usize, kw: Keyword) -> PyResult<()> {
             let mut im = self.open_im()?;
-            println!("{:?}", kw._kw.name);
             unsafe { im.image_mut().kw[idx].clone_from(&kw._kw) };
             Ok(())
         }

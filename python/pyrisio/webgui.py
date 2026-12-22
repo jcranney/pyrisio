@@ -127,7 +127,6 @@ def update_keyword(shm_name: str):
         case type:
             raise HTTPException(f"Bad request! Keyword type unsupported: {type}")
     shm.set_keyword(int(idx), kw)
-    print(shm.get_keyword(int(idx)).get_name())
     return redirect(f"/shm/{shm_name}")
 
 

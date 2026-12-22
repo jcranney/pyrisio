@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "pyrisio"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "numpy",
  "pyo3",
