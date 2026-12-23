@@ -130,7 +130,7 @@ def update_keyword(shm_name: str):
     return redirect(f"/shm/{shm_name}")
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(
         "webgui",
         description="""developer's toolbox for viewing ISIO shm image streams over
@@ -154,3 +154,6 @@ a web interface.
     )
     args = parser.parse_args()
     app.run(host=args.host, port=args.port, debug=args.debug)
+
+if __name__ == "__main__":
+    main()
